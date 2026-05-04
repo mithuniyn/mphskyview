@@ -1,0 +1,107 @@
+{
+  "info": {
+    "name": "Skyline Airways Flight API",
+    "description": "Collection for testing Flight Service endpoints",
+    "version": "1.0.0"
+  },
+  "item": [
+    {
+      "name": "Flight Operations",
+      "item": [
+        {
+          "name": "Create Flight",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/flights",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "flights"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flightNumber\": \"SG101\",\n  \"aircraftType\": \"Boeing 777\",\n  \"baseFare\": 5000,\n  \"taxes\": 500,\n  \"businessMultiplier\": 1.8,\n  \"sourceAirport\": \"DEL\",\n  \"destinationAirport\": \"BOM\",\n  \"midLandingAirport\": null,\n  \"departureTime\": \"2026-05-15T08:00:00Z\",\n  \"arrivalTime\": \"2026-05-15T11:30:00Z\",\n  \"flightImage\": \"\",\n  \"seatClasses\": [\n    {\n      \"classType\": \"BUSINESS\",\n      \"className\": \"Business\",\n      \"rows\": 4,\n      \"columnsPerRow\": 2\n    },\n    {\n      \"classType\": \"ECONOMY\",\n      \"className\": \"Economy\",\n      \"rows\": 10,\n      \"columnsPerRow\": 6\n    }\n  ]\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Flights",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/flights",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "flights"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Flight by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/flights/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "flights", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Flight",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/flights/1",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "flights", "1"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Occupy Seats",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8080/api/v1/flights/1/seats/occupy",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8080",
+              "path": ["api", "v1", "flights", "1", "seats", "occupy"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatNumbers\": [\"B1A\", \"B1B\", \"E1A\"]\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
