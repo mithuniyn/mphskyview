@@ -20,7 +20,10 @@ public class SeatLockService {
     }
 
     @Transactional
+<<<<<<< HEAD
     @SuppressWarnings("null")
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     public List<SeatLock> lockSeats(Long flightId, List<String> seatNumbers, Long userId) {
         Instant lockExpiry = Instant.now().plusSeconds(300); // 5 minutes
 
@@ -33,8 +36,12 @@ public class SeatLockService {
                 .map(seatNumber -> new SeatLock(flightId, seatNumber, userId, lockExpiry))
                 .toList();
 
+<<<<<<< HEAD
         Iterable<SeatLock> locksIterable = locks;
         return seatLockRepository.saveAll(locksIterable);
+=======
+        return seatLockRepository.saveAll(locks);
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     @Transactional

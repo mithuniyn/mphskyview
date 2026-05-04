@@ -17,9 +17,12 @@ public class GatewayConfig {
             .route("admin-auth-service", r -> r
                 .path("/api/admin/auth/**", "/api/v1/admin/auth/**")
                 .uri("lb://auth-service"))
+<<<<<<< HEAD
             .route("auth-wallet-service", r -> r
                 .path("/api/wallet/**", "/api/v1/wallet/**")
                 .uri("lb://auth-service"))
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             .route("flight-service", r -> r
                 .path("/api/v1/flights/**")
                 .filters(f -> f.stripPrefix(2))

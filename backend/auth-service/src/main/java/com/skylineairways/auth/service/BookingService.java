@@ -83,7 +83,11 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public Booking getBookingById(Long bookingId) {
+<<<<<<< HEAD
         return bookingRepository.findById((long) bookingId)
+=======
+        return bookingRepository.findById(bookingId)
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 .orElseThrow(() -> new BadRequestException("Booking not found"));
     }
 }

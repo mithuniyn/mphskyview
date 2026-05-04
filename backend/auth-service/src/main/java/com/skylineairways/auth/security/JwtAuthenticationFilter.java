@@ -26,12 +26,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+<<<<<<< HEAD
     protected boolean shouldNotFilter(@org.springframework.lang.NonNull HttpServletRequest request) {
+=======
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
         return request.getServletPath().startsWith("/api/auth/") || "/error".equals(request.getServletPath());
     }
 
     @Override
+<<<<<<< HEAD
     protected void doFilterInternal(@org.springframework.lang.NonNull HttpServletRequest request, @org.springframework.lang.NonNull HttpServletResponse response, @org.springframework.lang.NonNull FilterChain filterChain)
+=======
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             throws ServletException, IOException {
 
         String authorizationHeader = request.getHeader("Authorization");
@@ -41,6 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 Claims claims = jwtUtil.parseClaims(token);
                 String subject = claims.getSubject();
 
+<<<<<<< HEAD
                 // Store userId in request for controllers to access
                 Object userIdObj = claims.get("userId");
                 if (userIdObj != null) {
@@ -48,13 +57,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     request.setAttribute("userId", uid);
                 }
 
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 if (subject != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(subject, null, Collections.emptyList());
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
+<<<<<<< HEAD
             } catch (Exception e) {
+=======
+            } catch (Exception ignored) {
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 // Invalid or expired token: request continues unauthenticated and security handles access later.
             }
         }

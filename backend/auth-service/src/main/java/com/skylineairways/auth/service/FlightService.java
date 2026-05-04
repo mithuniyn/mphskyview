@@ -28,7 +28,11 @@ public class FlightService {
 
     @Transactional(readOnly = true)
     public Flight getFlightById(Long id) {
+<<<<<<< HEAD
         return flightRepository.findById((long) id)
+=======
+        return flightRepository.findById(id)
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 .orElseThrow(() -> new BadRequestException("Flight not found"));
     }
 

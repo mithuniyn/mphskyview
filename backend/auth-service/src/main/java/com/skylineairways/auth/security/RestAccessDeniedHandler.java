@@ -17,8 +17,11 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
             throws IOException {
+<<<<<<< HEAD
         // Ensure no WWW-Authenticate header is present for forbidden responses
         response.setHeader("WWW-Authenticate", "");
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");

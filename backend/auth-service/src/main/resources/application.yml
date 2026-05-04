@@ -58,6 +58,7 @@ server:
 eureka:
   client:
     service-url:
+<<<<<<< HEAD
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
     registry-fetch-interval-seconds: 5
     healthcheck:
@@ -67,6 +68,9 @@ eureka:
     lease-expiration-duration-in-seconds: 10
     instance-id: ${spring.application.name}:${server.port}:${random.value}
     prefer-ip-address: false
+=======
+      defaultZone: http://localhost:8761/eureka/
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 management:
   endpoints:

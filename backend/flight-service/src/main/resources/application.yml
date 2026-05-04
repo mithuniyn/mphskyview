@@ -9,6 +9,7 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:root}
     password: ${SPRING_DATASOURCE_PASSWORD:root@39}
     driver-class-name: com.mysql.cj.jdbc.Driver
+<<<<<<< HEAD
     hikari:
       maximum-pool-size: 10
       minimum-idle: 5
@@ -24,11 +25,21 @@ spring:
           batch_size: 20
         order_inserts: true
         order_updates: true
+=======
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+<<<<<<< HEAD
     registry-fetch-interval-seconds: 5
     healthcheck:
       enabled: true
@@ -37,6 +48,8 @@ eureka:
     lease-expiration-duration-in-seconds: 10
     instance-id: ${spring.application.name}:${server.port}:${random.value}
     prefer-ip-address: false
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 management:
   endpoints:
@@ -46,15 +59,21 @@ management:
   endpoint:
     health:
       show-details: always
+<<<<<<< HEAD
   health:
     livenessState:
       enabled: true
     readinessState:
       enabled: true
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 logging:
   level:
     com.skylineairways: DEBUG
+<<<<<<< HEAD
     org.springframework.cloud: DEBUG
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

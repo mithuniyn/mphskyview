@@ -36,9 +36,12 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+<<<<<<< HEAD
                 // Disable default form login and HTTP basic to prevent browser popups
                 .httpBasic(httpBasic -> httpBasic.disable())
                 .formLogin(form -> form.disable())
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
@@ -49,8 +52,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/auth/**").permitAll()
                         .requestMatchers("/api/v1/admin/auth/**").permitAll()
                         .requestMatchers("/api/v1/flights/**").permitAll()
+<<<<<<< HEAD
                         .requestMatchers("/api/wallet/**").authenticated()
                         .requestMatchers("/api/v1/wallet/**").authenticated()
+=======
+>>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
