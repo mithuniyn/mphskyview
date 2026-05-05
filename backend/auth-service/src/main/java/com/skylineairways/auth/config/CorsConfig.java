@@ -13,7 +13,6 @@ import java.util.List;
 /**
  * CORS config to allow frontend app to call auth APIs.
  */
-@Configuration
 public class CorsConfig {
 
     @Value("${FRONTEND_ORIGIN:http://localhost:3000,http://localhost:5173}")

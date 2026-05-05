@@ -6,6 +6,7 @@ const LOCAL_FLIGHTS_KEY = 'skyline_local_flights'
 const MAX_INLINE_IMAGE_LENGTH_FOR_CACHE = 400000
 const MAX_INLINE_IMAGE_LENGTH_FOR_REQUEST = 500000
 const SEAT_COLUMNS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K']
+const FLIGHT_REQUEST_TIMEOUT_MS = 10000
 
 function toIsoDateTime(value) {
   if (!value) return ''
@@ -104,13 +105,21 @@ async function requestFlightApi(path = '', options = {}) {
 
   for (const baseUrl of FLIGHTS_API_URLS) {
     try {
-      const response = await fetch(`${baseUrl}${path}`, {
-        headers: {
-          'Content-Type': 'application/json',
-          ...(options.headers || {})
-        },
-        ...options
-      })
+      const controller = new AbortController()
+      const timeoutId = window.setTimeout(() => controller.abort(), FLIGHT_REQUEST_TIMEOUT_MS)
+      let response
+      try {
+        response = await fetch(`${baseUrl}${path}`, {
+          headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          },
+          signal: options.signal || controller.signal,
+          ...options
+        })
+      } finally {
+        window.clearTimeout(timeoutId)
+      }
 
       if (response.ok) {
         return response
@@ -130,9 +139,12 @@ function normalizeFlight(raw) {
 
   const id = raw.id || raw._id || raw.flightId || raw.flightNumber || `flight-${Date.now()}`
   const cleanFlightNumber = typeof raw.flightNumber === 'string' ? raw.flightNumber.trim() : raw.flightNumber
-  const baseFare = Number(raw.baseFare ?? raw.price ?? 0)
+  const baseFare = Number(raw.baseFare ?? raw.price ?? raw.fare ?? 0)
   const taxes = Number(raw.taxes ?? 0)
   const businessMultiplier = Number(raw.businessMultiplier ?? 1.5)
+
+  const derivedEconomySeatPrice = Math.round(Number(baseFare || 0) + Number(taxes || 0))
+  const derivedBusinessSeatPrice = Math.round((Number(baseFare || 0) * Number(businessMultiplier || 1.5)) + Number(taxes || 0))
 
   let seatClasses = Array.isArray(raw.seatClasses)
     ? [...raw.seatClasses].map((seatClass) => {
@@ -141,13 +153,16 @@ function normalizeFlight(raw) {
         const seats = Array.isArray(seatClass?.seats) && seatClass.seats.length > 0
           ? seatClass.seats
           : generateSeatLayout(seatClass?.classType, rows, columnsPerRow)
+        const rawSeatPrice = Number(seatClass?.pricePerSeat ?? seatClass?.price ?? seatClass?.fare ?? 0)
+        const fallbackSeatPrice = seatClass?.classType === 'BUSINESS' ? derivedBusinessSeatPrice : derivedEconomySeatPrice
 
         return {
           ...seatClass,
           rows,
           columnsPerRow,
           totalSeats: Number(seatClass?.totalSeats || rows * columnsPerRow || seats.length),
-          pricePerSeat: Number(seatClass?.pricePerSeat || 0),
+          // Accept several possible keys for price and fallback to derived class pricing
+          pricePerSeat: rawSeatPrice > 0 ? rawSeatPrice : Number(fallbackSeatPrice || 0),
           seats,
         }
       }).sort((a, b) => {
@@ -166,6 +181,15 @@ function normalizeFlight(raw) {
   const totalSeatsFromClasses = seatClasses.reduce((sum, seatClass) => sum + Number(seatClass.totalSeats || 0), 0)
   const totalSeats = Number(raw.totalSeats || totalSeatsFromClasses || 0)
 
+  // If baseFare missing, try derive from seat classes (lowest price)
+  let derivedBaseFare = Number.isFinite(baseFare) ? baseFare : 0
+  if (!derivedBaseFare || derivedBaseFare === 0) {
+    const prices = seatClasses.map((sc) => Number(sc.pricePerSeat || 0)).filter((p) => p > 0)
+    if (prices.length > 0) {
+      derivedBaseFare = Math.min(...prices)
+    }
+  }
+
   return {
     ...raw,
     id,
@@ -174,11 +198,12 @@ function normalizeFlight(raw) {
     destinationAirport: raw.destinationAirport || raw.destination || '',
     departureTime: toIsoDateTime(raw.departureTime) || raw.departureTime,
     arrivalTime: toIsoDateTime(raw.arrivalTime) || raw.arrivalTime,
-    baseFare: Number.isNaN(baseFare) ? 0 : baseFare,
+    baseFare: Number.isNaN(derivedBaseFare) ? 0 : derivedBaseFare,
     taxes: Number.isNaN(taxes) ? 0 : taxes,
     businessMultiplier: Number.isNaN(businessMultiplier) ? 1.5 : businessMultiplier,
-    economyPrice: Number(raw.economyPrice ?? 0),
-    businessPrice: Number(raw.businessPrice ?? 0),
+    // accept alternate keys or derive from seatClasses
+    economyPrice: Number(raw.economyPrice ?? raw.economyFare ?? 0) || Number(seatClasses.find(sc => sc.classType === 'ECONOMY')?.pricePerSeat ?? 0),
+    businessPrice: Number(raw.businessPrice ?? raw.businessFare ?? 0) || Number(seatClasses.find(sc => sc.classType === 'BUSINESS')?.pricePerSeat ?? 0),
     totalSeats,
     flightImage: raw.flightImage || raw.image || '',
     seatClasses
@@ -216,6 +241,10 @@ function getLocalFlights() {
   } catch {
     return []
   }
+}
+
+export function getCachedFlights() {
+  return getLocalFlights()
 }
 
 function setLocalFlights(flights) {
@@ -269,19 +298,50 @@ export async function fetchFlights() {
 }
 
 export async function fetchFlight(flightId) {
-  try {
-    const response = await requestFlightApi(`/${encodeURIComponent(flightId)}`, { method: 'GET' })
+  const requestedId = String(flightId)
+  const looksNumericId = /^\d+$/.test(requestedId)
 
-    const payload = await response.json()
-    return normalizeFlight(payload)
+  const findInLocal = () => {
+    const localFlights = getLocalFlights()
+    return localFlights.find((flight) => (
+      String(flight.id) === requestedId ||
+      String(flight.flightNumber || '').toUpperCase() === requestedId.toUpperCase()
+    ))
+  }
+
+  const localFlight = findInLocal()
+
+  try {
+    if (looksNumericId) {
+      const response = await requestFlightApi(`/${encodeURIComponent(requestedId)}`, { method: 'GET' })
+      const payload = await response.json()
+      const normalized = normalizeFlight(payload)
+      if (normalized) return normalized
+    }
+
+    const flightsResponse = await requestFlightApi('', { method: 'GET' })
+    const flightsPayload = await flightsResponse.json().catch(() => [])
+    const serverFlights = parsePayload(flightsPayload).map(normalizeFlight).filter(Boolean)
+
+    const matched = serverFlights.find((flight) => (
+      String(flight.id) === requestedId ||
+      String(flight.flightNumber || '').toUpperCase() === requestedId.toUpperCase()
+    ))
+
+    if (matched) return matched
   } catch (error) {
-    const localFlight = getLocalFlights().find((flight) => String(flight.id) === String(flightId))
     if (localFlight) {
       return localFlight
     }
 
     throw new Error(`Failed to fetch flight: ${error.message}`)
   }
+
+  if (localFlight) {
+    return localFlight
+  }
+
+  throw new Error('Flight not found')
 }
 
 export async function createFlight(flightInput) {

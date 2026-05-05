@@ -1,9 +1,9 @@
 // Booking API utility for backend integration
-const API_BASE_URL = import.meta.env.VITE_API_GATEWAY_BASE_URL || '/api'
+const API_BASE_URL = import.meta.env.VITE_API_GATEWAY_BASE_URL || '/api/v1'
 
-// Get auth token from localStorage
+// Get auth token from localStorage or sessionStorage
 function getAuthToken() {
-  return localStorage.getItem('skyline_user_token')
+  return localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token')
 }
 
 // Get current user ID from stored name (or from JWT if available)

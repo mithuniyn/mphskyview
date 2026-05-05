@@ -89,4 +89,29 @@ public class WalletController {
         WalletResponse response = walletService.addMoneyToWallet(userId, requestBody.getAmount());
         return ResponseEntity.ok(response);
     }
+
+    /**
+     * Deduct money from the authenticated user's wallet.
+     */
+    @PostMapping("/deduct")
+    public ResponseEntity<WalletResponse> deductMoney(
+            HttpServletRequest request,
+            @RequestBody WalletAddRequest requestBody) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Long userId = getCurrentUserId(request);
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        if (requestBody.getAmount() == null || requestBody.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("Amount must be greater than zero");
+        }
+
+        WalletResponse response = walletService.deductMoneyFromWallet(userId, requestBody.getAmount());
+        return ResponseEntity.ok(response);
+    }
 }

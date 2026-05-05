@@ -624,56 +624,62 @@ const AddFlight = () => {
 
     if (validateForm()) {
       setIsSubmitting(true);
-      setSyncStatus({ tone: 'info', text: 'Saving flight to database...' });
+      setSyncStatus({ tone: 'info', text: 'Saving flight locally and syncing in background...' });
 
+      const departureDate = combineDateAndTime(formData.departureDate, formData.departureTime);
+      const arrivalDate = combineDateAndTime(formData.arrivalDate, formData.arrivalTime);
+
+      const payload = {
+        flightNumber: formData.flightNumber.toUpperCase(),
+        aircraftType: formData.aircraftType,
+        baseFare: parseFloat(formData.baseFare || 0),
+        taxes: parseFloat(formData.taxes || 0),
+        businessMultiplier: parseFloat(formData.businessMultiplier || 1.5),
+        sourceAirport: formData.sourceAirport,
+        destinationAirport: formData.destinationAirport,
+        midLandingAirport: formData.midLandingAirport || null,
+        departureTime: departureDate.toISOString(),
+        arrivalTime: arrivalDate.toISOString(),
+        flightImage: formData.imagePreview || '',
+        seatClasses: seatClasses.map(sc => ({
+          classType: sc.classType,
+          className: sc.className,
+          rows: parseInt(sc.rows, 10) || 0,
+          columnsPerRow: parseInt(sc.columnsPerRow, 10) || 0,
+        })),
+      };
+
+      // Upsert locally so admin sees immediate result
       try {
-        const departureDate = combineDateAndTime(formData.departureDate, formData.departureTime);
-        const arrivalDate = combineDateAndTime(formData.arrivalDate, formData.arrivalTime);
-        
-        // Calculate final pricing for seat classes
-        const prices = calculatePrices();
-        const totalCapacity = seatClasses.reduce((sum, seatClass) => {
-          const rows = parseInt(seatClass.rows, 10) || 0;
-          const columns = parseInt(seatClass.columnsPerRow, 10) || 0;
-          return sum + (rows * columns);
-        }, 0);
-
-        const payload = {
-          flightNumber: formData.flightNumber.toUpperCase(),
-          aircraftType: formData.aircraftType,
-          baseFare: parseFloat(formData.baseFare || 0),
-          taxes: parseFloat(formData.taxes || 0),
-          businessMultiplier: parseFloat(formData.businessMultiplier || 1.5),
-          sourceAirport: formData.sourceAirport,
-          destinationAirport: formData.destinationAirport,
-          midLandingAirport: formData.midLandingAirport || null,
-          departureTime: departureDate.toISOString(),
-          arrivalTime: arrivalDate.toISOString(),
-          flightImage: formData.imagePreview || '',
-          seatClasses: seatClasses.map(sc => ({
-            classType: sc.classType,
-            className: sc.className,
-            rows: parseInt(sc.rows, 10) || 0,
-            columnsPerRow: parseInt(sc.columnsPerRow, 10) || 0,
-          })),
-        };
-
-        await createFlight(payload);
+        upsertLocalFlight(payload);
         await refreshCurrentFlights();
         window.dispatchEvent(new Event('flightsUpdated'));
-        setSyncStatus({ tone: 'success', text: 'Flight saved and synced successfully.' });
-
-        setSuccessMessage('✈️ Flight added successfully. Seat classes were saved manually and the flight is now visible on Home and Flights pages.');
-        setTimeout(() => {
-          setSuccessMessage('');
-          resetManualFlightForm();
-        }, 2200);
-      } catch {
-        setSyncStatus({ tone: 'error', text: 'Failed to sync flight with backend.' });
-        setSuccessMessage('Unable to add flight. Backend/database save failed; flight was not persisted.');
-      } finally {
+        setSyncStatus({ tone: 'info', text: 'Flight saved locally. Syncing to remote DB...' });
+        setSuccessMessage('✈️ Flight saved locally. Syncing to remote database in background.');
+        setTimeout(() => setSuccessMessage(''), 2200);
+        resetManualFlightForm();
+      } catch (err) {
+        // Local save should rarely fail; surface error
+        setSyncStatus({ tone: 'error', text: 'Failed to save flight locally.' });
+        setSuccessMessage('Unable to save flight locally. Please try again.');
         setIsSubmitting(false);
+        return;
       }
+
+      // Fire off background sync to backend but don't block UI
+      (async () => {
+        try {
+          await createFlight(payload);
+          await refreshCurrentFlights();
+          window.dispatchEvent(new Event('flightsUpdated'));
+          setSyncStatus({ tone: 'success', text: 'Flight synced with backend successfully.' });
+        } catch (err) {
+          setSyncStatus({ tone: 'error', text: 'Background sync failed. Flight saved locally only.' });
+        } finally {
+          // clear submitting state after background attempt
+          setIsSubmitting(false);
+        }
+      })();
     }
   };
 

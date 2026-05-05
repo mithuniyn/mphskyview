@@ -49,8 +49,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/auth/**").permitAll()
                         .requestMatchers("/api/v1/admin/auth/**").permitAll()
                         .requestMatchers("/api/v1/flights/**").permitAll()
-                        .requestMatchers("/api/wallet/**").authenticated()
-                        .requestMatchers("/api/v1/wallet/**").authenticated()
+                        .requestMatchers("/api/wallet", "/api/wallet/**", "/api/v1/wallet", "/api/v1/wallet/**").authenticated()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

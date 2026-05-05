@@ -23,6 +23,15 @@ export default function Login(){
   const AUTH_LOGIN_URL = import.meta.env.VITE_AUTH_LOGIN_URL || '/api/auth/login'
   const AUTH_LOGIN_FALLBACK_URL = import.meta.env.VITE_AUTH_LOGIN_FALLBACK_URL || 'http://localhost:8086/api/auth/login'
 
+  const extractUserIdFromToken = (token) => {
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]))
+      return payload?.userId || payload?.id || null
+    } catch {
+      return null
+    }
+  }
+
   const onSubmit = async (ev) =>{
     ev.preventDefault()
     setError(null)
@@ -75,6 +84,13 @@ export default function Login(){
       if (data?.token && data?.name) {
         localStorage.setItem('skyline_user_token', data.token)
         localStorage.setItem('skyline_user_name', data.name)
+        sessionStorage.setItem('skyline_user_token', data.token)
+        sessionStorage.setItem('skyline_user_name', data.name)
+        const userId = extractUserIdFromToken(data.token)
+        if (userId !== null && userId !== undefined) {
+          localStorage.setItem('skyline_user_id', String(userId))
+          sessionStorage.setItem('skyline_user_id', String(userId))
+        }
         window.dispatchEvent(new Event('authChange'))
         navigate('/', { replace: true, state: { welcomeName: data.name } })
         return

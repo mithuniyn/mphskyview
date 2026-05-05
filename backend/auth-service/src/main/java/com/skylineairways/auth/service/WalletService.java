@@ -68,4 +68,25 @@ public class WalletService {
 
         return new WalletResponse(wallet.getId(), wallet.getBalance());
     }
+
+    /**
+     * Deduct money from a user's wallet.
+     */
+    @Transactional
+    public WalletResponse deductMoneyFromWallet(Long userId, BigDecimal amount) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("Amount must be greater than zero");
+        }
+
+        Wallet wallet = getOrCreateWallet(userId);
+
+        if (wallet.getBalance() == null || wallet.getBalance().compareTo(amount) < 0) {
+            throw new BadRequestException("Insufficient funds in wallet");
+        }
+
+        wallet.setBalance(wallet.getBalance().subtract(amount));
+        walletRepository.save(wallet);
+
+        return new WalletResponse(wallet.getId(), wallet.getBalance());
+    }
 }

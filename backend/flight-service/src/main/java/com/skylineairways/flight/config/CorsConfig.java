@@ -8,7 +8,6 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 /**
  * CORS configuration to allow frontend app to call flight service APIs.
  */
-@Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
     @Override

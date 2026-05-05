@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FlightListingCard from '../components/flights/FlightListingCard'
 import PopularDestinationTile from '../components/flights/PopularDestinationTile'
-import { fetchFlights } from '../utils/flightData'
+import { fetchFlights, getCachedFlights } from '../utils/flightData'
 
 const POPULAR_DESTINATIONS = [
   {
@@ -204,8 +204,8 @@ function getDateKey(value) {
 export default function SearchFlights() {
   const [searchParams] = useSearchParams()
 
-  const [allFlights, setAllFlights] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [allFlights, setAllFlights] = useState(() => getCachedFlights())
+  const [loading, setLoading] = useState(() => getCachedFlights().length === 0)
 
   const [searchTerm, setSearchTerm] = useState('')
   const [sourceFilter, setSourceFilter] = useState('')
@@ -237,7 +237,10 @@ export default function SearchFlights() {
 
   useEffect(() => {
     const refreshFlights = async () => {
-      setLoading(true)
+      const hasCachedFlights = allFlights.length > 0
+      if (!hasCachedFlights) {
+        setLoading(true)
+      }
 
       try {
         const flights = await fetchFlights()

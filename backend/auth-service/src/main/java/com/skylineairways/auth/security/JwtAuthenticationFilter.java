@@ -27,7 +27,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(@org.springframework.lang.NonNull HttpServletRequest request) {
-        return request.getServletPath().startsWith("/api/auth/") || "/error".equals(request.getServletPath());
+        String servletPath = request.getServletPath();
+        return servletPath.startsWith("/api/auth/")
+                || servletPath.startsWith("/api/v1/auth/")
+                || servletPath.startsWith("/api/admin/auth/")
+                || servletPath.startsWith("/api/v1/admin/auth/")
+                || "/error".equals(servletPath);
     }
 
     @Override

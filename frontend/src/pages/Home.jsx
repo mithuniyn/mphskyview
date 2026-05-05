@@ -4,12 +4,12 @@ import HeroSection from '../components/HeroSection'
 import SearchFilters from '../components/SearchFilters'
 import FlightCard from '../components/FlightCard'
 import DestinationCard from '../components/DestinationCard'
-import { fetchFlights, shouldShowOnHome } from '../utils/flightData'
+import { fetchFlights, getCachedFlights, shouldShowOnHome } from '../utils/flightData'
 
 export default function Home() {
   const location = useLocation()
-  const [flights, setFlights] = useState([])
-  const [loadingFlights, setLoadingFlights] = useState(true)
+  const [flights, setFlights] = useState(() => getCachedFlights().filter(shouldShowOnHome))
+  const [loadingFlights, setLoadingFlights] = useState(() => getCachedFlights().length === 0)
   const [filters, setFilters] = useState({
     source: '',
     destination: '',
@@ -84,12 +84,16 @@ export default function Home() {
 
     const refreshFlights = async () => {
       try {
-        setLoadingFlights(true)
+        if (flights.length === 0) {
+          setLoadingFlights(true)
+        }
         const flightsList = await fetchFlights()
         setFlights(flightsList.filter(shouldShowOnHome))
       } catch (error) {
         console.log('Backend not ready yet or flights not available:', error.message)
-        setFlights([]) // Show empty state
+        if (flights.length === 0) {
+          setFlights([]) // Show empty state
+        }
       } finally {
         setLoadingFlights(false)
       }

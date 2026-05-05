@@ -38,7 +38,19 @@ export default function FlightListingCard({ flight }) {
     const order = { BUSINESS: 0, ECONOMY: 1 }
     return (order[a.classType] ?? 2) - (order[b.classType] ?? 2)
   })
-  const economySeatClass = sortedSeatClasses.find((seatClass) => seatClass.classType === 'ECONOMY')
+  const fallbackEconomy = Math.round(Number(flight.baseFare || 0) + Number(flight.taxes || 0))
+  const fallbackBusiness = Math.round((Number(flight.baseFare || 0) * Number(flight.businessMultiplier || 1.5)) + Number(flight.taxes || 0))
+  const seatClassesWithPrice = sortedSeatClasses.map((seatClass) => {
+    const seatPrice = Number(seatClass.pricePerSeat || 0)
+    if (seatPrice > 0) {
+      return seatClass
+    }
+    return {
+      ...seatClass,
+      pricePerSeat: seatClass.classType === 'BUSINESS' ? fallbackBusiness : fallbackEconomy,
+    }
+  })
+  const economySeatClass = seatClassesWithPrice.find((seatClass) => seatClass.classType === 'ECONOMY')
   const startingPrice = Number(flight.economyPrice ?? economySeatClass?.pricePerSeat ?? flight.baseFare ?? 0)
   const image =
     flight.flightImage ||
@@ -93,10 +105,12 @@ export default function FlightListingCard({ flight }) {
                 {startingPrice > 0 && (
                   <div className="price-item from-price">
                     <span className="class-name">Economy</span>
-                    <span className="price-amount">{startingPrice.toLocaleString('en-IN')}</span>
+                    <span className="price-amount">₹{startingPrice.toLocaleString('en-IN')}</span>
                   </div>
                 )}
-                {sortedSeatClasses.map((seatClass, index) => (
+                {seatClassesWithPrice
+                  .filter((seatClass) => seatClass.classType !== 'ECONOMY')
+                  .map((seatClass, index) => (
                   <div key={index} className="price-item">
                     <span className="class-name">{seatClass.className}</span>
                     <span className="price-amount">₹{Number(seatClass.pricePerSeat || 0).toLocaleString('en-IN')}</span>

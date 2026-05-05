@@ -3,19 +3,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import { walletApi } from '../utils/apiService'
 
 export default function Header() {
-  const [token, setToken] = useState(localStorage.getItem('skyline_user_token'))
-  const [userName, setUserName] = useState(localStorage.getItem('skyline_user_name'))
+  const [token, setToken] = useState(localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token'))
+  const [userName, setUserName] = useState(localStorage.getItem('skyline_user_name') || sessionStorage.getItem('skyline_user_name'))
   const [walletBalance, setWalletBalance] = useState(null)
   const [walletLoading, setWalletLoading] = useState(false)
   const [walletError, setWalletError] = useState(null)
   const [walletMenuOpen, setWalletMenuOpen] = useState(false)
+  const [walletPinned, setWalletPinned] = useState(false)
   const [walletAddOpen, setWalletAddOpen] = useState(false)
   const [walletAmount, setWalletAmount] = useState('')
   const [walletAdding, setWalletAdding] = useState(false)
   const navigate = useNavigate()
 
   const loadWalletBalance = async () => {
-    if (!localStorage.getItem('skyline_user_token')) {
+    if (!(localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token'))) {
       setWalletBalance(null)
       return
     }
@@ -36,8 +37,8 @@ export default function Header() {
 
   useEffect(() => {
     const handleAuthChange = () => {
-      setToken(localStorage.getItem('skyline_user_token'))
-      setUserName(localStorage.getItem('skyline_user_name'))
+      setToken(localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token'))
+      setUserName(localStorage.getItem('skyline_user_name') || sessionStorage.getItem('skyline_user_name'))
       loadWalletBalance()
     }
 
@@ -60,6 +61,10 @@ export default function Header() {
   const handleLogout = () => {
     localStorage.removeItem('skyline_user_token')
     localStorage.removeItem('skyline_user_name')
+    localStorage.removeItem('skyline_user_id')
+    sessionStorage.removeItem('skyline_user_token')
+    sessionStorage.removeItem('skyline_user_name')
+    sessionStorage.removeItem('skyline_user_id')
     setToken(null)
     setUserName(null)
     setWalletMenuOpen(false)
@@ -116,12 +121,22 @@ export default function Header() {
                   }
                 }}
                 onMouseLeave={() => {
-                  if (!walletAddOpen) {
+                  if (!walletAddOpen && !walletPinned) {
                     setWalletMenuOpen(false)
                   }
                 }}
               >
-                <span className="nav-link user-info">
+                <span
+                  className="nav-link user-info"
+                  onClick={() => {
+                    // toggle popover on click and mark it as pinned so it doesn't close on mouseleave
+                    setWalletMenuOpen((v) => !v)
+                    setWalletPinned((p) => !p)
+                    if (!walletMenuOpen && walletBalance === null && !walletLoading) {
+                      loadWalletBalance()
+                    }
+                  }}
+                >
                   <span className="user-avatar">{initials || <i className="bi bi-person-fill"></i>}</span>
                   {userName || 'User'}
                   <i className="bi bi-caret-down-fill user-caret"></i>
@@ -137,9 +152,18 @@ export default function Header() {
                         <div className="wallet-popover-subtext">
                           {walletError ? walletError : 'Hover to view your balance'}
                         </div>
-                        <button type="button" className="wallet-popover-action" onClick={() => setWalletAddOpen(true)}>
-                          Add Money
-                        </button>
+                                <div style={{display: 'flex', gap: '8px', flexDirection: 'column'}}>
+                                  <button type="button" className="wallet-popover-action" onClick={() => setWalletAddOpen(true)}>
+                                    Add Money
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="wallet-popover-action wallet-popover-action-secondary"
+                                    onClick={() => window.open('/account/reservations', '_blank')}
+                                  >
+                                    My Bookings
+                                  </button>
+                                </div>
                       </>
                     ) : (
                       <>

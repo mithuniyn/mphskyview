@@ -18,14 +18,14 @@ public class GatewayConfig {
                 .path("/api/admin/auth/**", "/api/v1/admin/auth/**")
                 .uri("lb://auth-service"))
             .route("auth-wallet-service", r -> r
-                .path("/api/wallet/**", "/api/v1/wallet/**")
+                .path("/api/wallet", "/api/wallet/**", "/api/v1/wallet", "/api/v1/wallet/**")
                 .uri("lb://auth-service"))
             .route("flight-service", r -> r
-                .path("/api/v1/flights/**")
+                .path("/api/v1/flights", "/api/v1/flights/**")
                 .filters(f -> f.stripPrefix(2))
                 .uri("lb://flight-service"))
             .route("booking-service", r -> r
-                .path("/api/v1/bookings/**")
+                .path("/api/v1/bookings", "/api/v1/bookings/**")
                 .filters(f -> f.stripPrefix(2).filter(jwtFilter.apply(new JwtAuthenticationFilter.Config())))
                 .uri("lb://booking-service"))
             .route("seat-service", r -> r

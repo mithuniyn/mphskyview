@@ -68,7 +68,11 @@ public class BookingService {
 
         try {
             // Process payment
-            PaymentResponse paymentResponse = paymentServiceClient.processPayment(savedBooking.getId(), totalAmount);
+            Map<String, Object> paymentRequest = Map.of(
+                    "bookingId", savedBooking.getId(),
+                    "amount", totalAmount
+            );
+            PaymentResponse paymentResponse = paymentServiceClient.processPayment(paymentRequest);
 
             if ("SUCCESS".equals(paymentResponse.getStatus())) {
                 flightServiceClient.markSeatsOccupied(flightId, Map.of("seatNumbers", seatNumbers));

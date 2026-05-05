@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { fetchFlight } from '../utils/flightData'
-import { seatApi, bookingApi } from '../utils/apiService'
+import { seatApi, bookingApi, walletApi } from '../utils/apiService'
 import SeatMap from '../components/SeatMap'
 import PassengerForm from '../components/PassengerForm'
 import { useToast } from '../components/ToastProvider'
@@ -17,6 +17,11 @@ export default function FlightDetails() {
   const [selectedSeats, setSelectedSeats] = useState([])
   const [processingBooking, setProcessingBooking] = useState(false)
   const [currentStep, setCurrentStep] = useState('details') // details, seats, passenger
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false)
+  const [pendingPassengerData, setPendingPassengerData] = useState(null)
+  const [pendingTotalAmount, setPendingTotalAmount] = useState(0)
+  const [walletBalance, setWalletBalance] = useState(null)
+  const [confirmingWalletPayment, setConfirmingWalletPayment] = useState(false)
 
   const sortedSeatClasses = [...(flight?.seatClasses || [])].sort((a, b) => {
     const order = { BUSINESS: 0, ECONOMY: 1 }
@@ -110,62 +115,157 @@ export default function FlightDetails() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const getCurrentUserId = () => {
+    const localUserId = localStorage.getItem('skyline_user_id') || sessionStorage.getItem('skyline_user_id')
+    if (localUserId) {
+      return localUserId
+    }
+
+    const token = localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token')
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]))
+        return payload.userId || payload.id || payload.sub || '0'
+      } catch {
+        return '0'
+      }
+    }
+
+    return '0'
+  }
+
+  const ensureAuthenticated = () => {
+    const token = localStorage.getItem('skyline_user_token') || sessionStorage.getItem('skyline_user_token')
+    if (token) return true
+
+    addToast('Please sign in to continue booking.', 'error', 3500)
+    navigate('/login')
+    return false
+  }
+
+  const calculateBookingAmount = () => {
+    if (!flight || !Array.isArray(selectedSeats)) return 0
+    let totalAmount = 0
+
+    selectedSeats.forEach((seatNumber) => {
+      const classInfo = flight.seatClasses?.find((seatClass) => {
+        const prefix = seatClass.classType === 'ECONOMY' ? 'E' : 'B'
+        return seatNumber.startsWith(prefix)
+      })
+
+      if (classInfo) {
+        totalAmount += Number(classInfo.pricePerSeat || 0)
+      }
+    })
+
+    return Math.round(totalAmount)
+  }
+
   const handlePassengerSubmit = async (passengerData) => {
+    if (!ensureAuthenticated()) {
+      return
+    }
+
+    try {
+      const totalAmount = calculateBookingAmount()
+      setPendingPassengerData(passengerData)
+      setPendingTotalAmount(totalAmount)
+
+      const wallet = await walletApi.getBalance()
+      setWalletBalance(Number(wallet?.balance ?? 0))
+      setConfirmModalOpen(true)
+    } catch (err) {
+      addToast(err.message || 'Unable to load wallet details', 'error', 4000)
+      setCurrentStep('passenger')
+    }
+  }
+
+  const handleApproveWalletPayment = async () => {
+    if (!pendingPassengerData) return
+    if (!ensureAuthenticated()) return
+
+    if (!Array.isArray(selectedSeats) || selectedSeats.length === 0) {
+      addToast('Please select at least one seat before confirming your booking.', 'error', 5000)
+      setConfirmModalOpen(false)
+      return
+    }
+
+    const userId = getCurrentUserId()
+    let seatsLocked = false
+    let walletDebited = false
+
     try {
       setProcessingBooking(true)
-      const userId = localStorage.getItem('skyline_user_id') || '0'
-      
-      // Lock the seats first
-      try {
-        await seatApi.lockSeats(flight.id, selectedSeats, userId)
-      } catch (err) {
-        addToast('Failed to lock seats. Please try again.', 'error', 4000)
-        throw err
+      setConfirmingWalletPayment(true)
+
+      const latestWallet = await walletApi.getBalance()
+      const latestBalance = Number(latestWallet?.balance ?? 0)
+      setWalletBalance(latestBalance)
+
+      if (latestBalance < pendingTotalAmount) {
+        throw new Error('Insufficient funds in wallet. Please add money to continue booking.')
       }
 
-      // Calculate total amount
-      let totalAmount = 0
-      selectedSeats.forEach(seatNumber => {
-        const classInfo = flight.seatClasses?.find(sc => {
-          const prefix = sc.classType === 'ECONOMY' ? 'E' : 'B'
-          return seatNumber.startsWith(prefix)
-        })
-        if (classInfo) {
-          totalAmount += Number(classInfo.pricePerSeat || 0)
-        }
-      })
+      await seatApi.lockSeats(flight.id, selectedSeats, userId)
+      seatsLocked = true
 
-      // Create booking
+      await walletApi.deductMoney(pendingTotalAmount)
+      walletDebited = true
+      window.dispatchEvent(new Event('walletUpdated'))
+
       const bookingData = await bookingApi.createBooking({
         flightId: flight.id,
-        userId: userId,
+        userId,
         seatNumbers: selectedSeats,
-        passengerName: passengerData.fullName,
-        passengerEmail: passengerData.email,
-        passengerPhone: passengerData.phone,
-        passengerAge: parseInt(passengerData.age),
-        aadhaarNumber: passengerData.aadhaarNumber,
-        mealPreference: passengerData.mealPreference,
-        additionalPassengers: passengerData.additionalPassengers || [],
-        wheelchairAssistance: passengerData.wheelchairAssistance,
-        totalAmount
+        passengerName: pendingPassengerData.fullName,
+        passengerEmail: pendingPassengerData.email,
+        passengerPhone: pendingPassengerData.phone,
+        passengerAge: parseInt(pendingPassengerData.age),
+        aadhaarNumber: pendingPassengerData.aadhaarNumber,
+        mealPreference: pendingPassengerData.mealPreference,
+        additionalPassengers: pendingPassengerData.additionalPassengers || [],
+        wheelchairAssistance: pendingPassengerData.wheelchairAssistance,
+        totalAmount: pendingTotalAmount
       })
 
-      const bookingDataWithPassengers = {
-        ...bookingData,
-        additionalPassengers: passengerData.additionalPassengers || []
+      sessionStorage.setItem('skyline_booking_success', `Booking #${bookingData.id} confirmed. Wallet deducted by ₹${pendingTotalAmount.toLocaleString('en-IN')}.`)
+      setConfirmModalOpen(false)
+      addToast('Booking confirmed and wallet updated successfully.', 'success', 4500)
+
+      setTimeout(() => {
+        navigate('/account/reservations')
+      }, 700)
+    } catch (err) {
+      const message = err?.message || 'Failed to complete booking'
+      if (message.includes('401') || message.toLowerCase().includes('unauthorized')) {
+        addToast('Session expired. Please sign in again.', 'error', 4500)
+        navigate('/login')
+        return
+      }
+      if (message.toLowerCase().includes('insufficient')) {
+        addToast('Insufficient funds in wallet. Please add money and try again.', 'error', 5000)
+      } else {
+        addToast(message, 'error', 5000)
       }
 
-      addToast('Booking created successfully! Proceeding to payment...', 'success', 3000)
-      
-      // Navigate to payment page
-      setTimeout(() => {
-        navigate(`/payment/${bookingData.id}`, { state: { bookingData: bookingDataWithPassengers } })
-      }, 1000)
-    } catch (err) {
-      addToast(err.message || 'Failed to complete booking', 'error', 4000)
-      setCurrentStep('passenger')
+      if (walletDebited) {
+        try {
+          await walletApi.addMoney(pendingTotalAmount)
+          window.dispatchEvent(new Event('walletUpdated'))
+        } catch {
+          // best effort rollback; keep original booking failure visible
+        }
+      }
+
+      if (seatsLocked) {
+        try {
+          await seatApi.releaseSeats(flight.id, selectedSeats, userId)
+        } catch {
+          // avoid masking original error
+        }
+      }
     } finally {
+      setConfirmingWalletPayment(false)
       setProcessingBooking(false)
     }
   }
@@ -386,6 +486,57 @@ export default function FlightDetails() {
         <button onClick={handleBackStep} className="back-link">
           ← Back to Seat Selection
         </button>
+
+        {confirmModalOpen && (
+          <div className="booking-confirm-overlay" role="dialog" aria-modal="true" aria-label="Booking payment confirmation">
+            <div className="booking-confirm-card">
+              <div className="booking-confirm-header">
+                <h3>Confirm Wallet Payment</h3>
+                <p>Please review the final amount before confirming your booking.</p>
+              </div>
+
+              <div className="booking-confirm-body">
+                <div className="booking-confirm-row">
+                  <span>Total Booking Amount</span>
+                  <strong>₹{Number(pendingTotalAmount || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="booking-confirm-row">
+                  <span>Available Wallet Balance</span>
+                  <strong>₹{Number(walletBalance || 0).toLocaleString('en-IN')}</strong>
+                </div>
+                <div className="booking-confirm-row booking-confirm-highlight">
+                  <span>Balance After Deduction</span>
+                  <strong>₹{Math.max(0, Number(walletBalance || 0) - Number(pendingTotalAmount || 0)).toLocaleString('en-IN')}</strong>
+                </div>
+              </div>
+
+              {Number(walletBalance || 0) < Number(pendingTotalAmount || 0) && (
+                <div className="booking-confirm-alert-error">
+                  Insufficient funds in wallet. Please add money to continue.
+                </div>
+              )}
+
+              <div className="booking-confirm-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setConfirmModalOpen(false)}
+                  disabled={confirmingWalletPayment}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleApproveWalletPayment}
+                  disabled={confirmingWalletPayment || Number(walletBalance || 0) < Number(pendingTotalAmount || 0)}
+                >
+                  {confirmingWalletPayment ? 'Processing...' : 'Confirm & Deduct from Wallet'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <PassengerForm 
           flight={flight}
