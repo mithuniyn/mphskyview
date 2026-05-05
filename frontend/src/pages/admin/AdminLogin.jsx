@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 const ADMIN_AUTH_KEY = 'skyline_admin_auth'
 const ADMIN_NAME_KEY = 'skyline_admin_name'
 const ADMIN_TOKEN_KEY = 'skyline_admin_token'
-const ADMIN_LOGIN_URL = import.meta.env.VITE_ADMIN_LOGIN_URL || 'http://localhost:8085/api/v1/admin/auth/login'
+const ADMIN_LOGIN_URL = import.meta.env.VITE_ADMIN_LOGIN_URL || 'http://localhost:8086/api/v1/admin/auth/login'
 const ADMIN_LOGIN_FALLBACK_URL = import.meta.env.VITE_ADMIN_LOGIN_FALLBACK_URL || '/api/v1/admin/auth/login'
 
 export default function AdminLogin() {

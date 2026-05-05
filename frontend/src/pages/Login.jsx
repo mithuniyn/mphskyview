@@ -21,7 +21,7 @@ export default function Login(){
   }
 
   const AUTH_LOGIN_URL = import.meta.env.VITE_AUTH_LOGIN_URL || '/api/auth/login'
-  const AUTH_LOGIN_FALLBACK_URL = import.meta.env.VITE_AUTH_LOGIN_FALLBACK_URL || 'http://localhost:8085/api/auth/login'
+  const AUTH_LOGIN_FALLBACK_URL = import.meta.env.VITE_AUTH_LOGIN_FALLBACK_URL || 'http://localhost:8086/api/auth/login'
 
   const onSubmit = async (ev) =>{
     ev.preventDefault()

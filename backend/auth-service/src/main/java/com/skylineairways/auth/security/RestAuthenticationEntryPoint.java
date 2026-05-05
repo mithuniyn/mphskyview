@@ -17,12 +17,8 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException {
-<<<<<<< HEAD
         // Do not send a WWW-Authenticate challenge; browsers show a basic-auth popup on 401.
-        writeError(response, HttpStatus.FORBIDDEN, "Forbidden", "Authentication required", request.getRequestURI());
-=======
         writeError(response, HttpStatus.UNAUTHORIZED, "Unauthorized", "Authentication required", request.getRequestURI());
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     private void writeError(HttpServletResponse response, HttpStatus status, String error, String message, String path)

@@ -39,20 +39,12 @@ public class JwtAuthenticationFilter extends AbstractGatewayFilterFactory<JwtAut
             }
 
             if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
-<<<<<<< HEAD
-                return onError(exchange, "Authorization header is missing", HttpStatus.FORBIDDEN);
-=======
                 return onError(exchange, "Authorization header is missing", HttpStatus.UNAUTHORIZED);
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             }
 
             String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
             if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-<<<<<<< HEAD
-                return onError(exchange, "Authorization header must start with Bearer", HttpStatus.FORBIDDEN);
-=======
                 return onError(exchange, "Authorization header must start with Bearer", HttpStatus.UNAUTHORIZED);
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             }
 
             String token = authHeader.substring(7);
@@ -73,11 +65,7 @@ public class JwtAuthenticationFilter extends AbstractGatewayFilterFactory<JwtAut
 
                 return chain.filter(exchange.mutate().request(modifiedRequest).build());
             } catch (Exception e) {
-<<<<<<< HEAD
-                return onError(exchange, "Invalid JWT token", HttpStatus.FORBIDDEN);
-=======
                 return onError(exchange, "Invalid JWT token", HttpStatus.UNAUTHORIZED);
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             }
         };
     }

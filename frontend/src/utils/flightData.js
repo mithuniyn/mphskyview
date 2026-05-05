@@ -129,6 +129,7 @@ function normalizeFlight(raw) {
   if (!isObject(raw)) return null
 
   const id = raw.id || raw._id || raw.flightId || raw.flightNumber || `flight-${Date.now()}`
+  const cleanFlightNumber = typeof raw.flightNumber === 'string' ? raw.flightNumber.trim() : raw.flightNumber
   const baseFare = Number(raw.baseFare ?? raw.price ?? 0)
   const taxes = Number(raw.taxes ?? 0)
   const businessMultiplier = Number(raw.businessMultiplier ?? 1.5)
@@ -168,7 +169,7 @@ function normalizeFlight(raw) {
   return {
     ...raw,
     id,
-    flightNumber: raw.flightNumber || 'Skyline',
+    flightNumber: cleanFlightNumber || raw.flightNo || 'Skyline',
     sourceAirport: raw.sourceAirport || raw.source || '',
     destinationAirport: raw.destinationAirport || raw.destination || '',
     departureTime: toIsoDateTime(raw.departureTime) || raw.departureTime,

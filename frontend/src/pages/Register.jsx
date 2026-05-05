@@ -23,7 +23,7 @@ export default function Register(){
   }
 
   const AUTH_REGISTER_URL = import.meta.env.VITE_AUTH_REGISTER_URL || '/api/auth/register'
-  const AUTH_REGISTER_FALLBACK_URL = import.meta.env.VITE_AUTH_REGISTER_FALLBACK_URL || 'http://localhost:8085/api/auth/register'
+  const AUTH_REGISTER_FALLBACK_URL = import.meta.env.VITE_AUTH_REGISTER_FALLBACK_URL || 'http://localhost:8086/api/auth/register'
 
   const validate = () => {
     const e = {}

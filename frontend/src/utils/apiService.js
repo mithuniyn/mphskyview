@@ -4,6 +4,7 @@
  */
 
 const API_GATEWAY_URL = import.meta.env.VITE_API_GATEWAY_URL || '/api'
+const AUTH_SERVICE_WALLET_URL = import.meta.env.VITE_AUTH_SERVICE_WALLET_URL || 'http://localhost:8086/api/wallet'
 
 /**
  * Make an API request with error handling
@@ -32,6 +33,31 @@ async function apiRequest(endpoint, options = {}) {
   } catch (error) {
     console.error(`API Request failed: ${endpoint}`, error)
     throw error
+  }
+}
+
+async function walletRequest(endpoint, options = {}) {
+  try {
+    return await apiRequest(endpoint, options)
+  } catch (error) {
+    const directUrl = `${AUTH_SERVICE_WALLET_URL}${endpoint === '/wallet' ? '' : endpoint.replace('/wallet', '')}`
+    const authToken = localStorage.getItem('skyline_user_token')
+    const response = await fetch(directUrl, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...(options.headers || {})
+      },
+      ...options
+    })
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}))
+      const errorMessage = errorData.message || `API Error: ${response.status}`
+      throw new Error(errorMessage)
+    }
+
+    return await response.json()
   }
 }
 
@@ -136,13 +162,13 @@ export const paymentApi = {
  */
 export const walletApi = {
   getBalance: async () => {
-    return apiRequest('/wallet', {
+    return walletRequest('/wallet', {
       method: 'GET'
     })
   },
 
   addMoney: async (amount) => {
-    return apiRequest('/wallet/add', {
+    return walletRequest('/wallet/add', {
       method: 'POST',
       body: JSON.stringify({
         amount: parseFloat(amount)

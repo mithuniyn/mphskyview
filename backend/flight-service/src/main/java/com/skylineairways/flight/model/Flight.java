@@ -32,11 +32,7 @@ public class Flight {
 
     private Integer totalSeats;
 
-<<<<<<< HEAD
     @Column(nullable = false, precision = 12, scale = 2)
-=======
-    @Column(nullable = false)
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     private BigDecimal baseFare;
 
     @Column(precision = 12, scale = 2)
@@ -65,11 +61,8 @@ public class Flight {
     private List<SeatClass> seatClasses = new ArrayList<>();
 
     private Instant createdAt;
-<<<<<<< HEAD
 
     public Flight() {
         this.seatClasses = new ArrayList<>();
     }
-=======
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 }

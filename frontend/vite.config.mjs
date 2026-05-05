@@ -7,11 +7,11 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api/auth': {
-        target: 'http://localhost:8085',
+        target: 'http://localhost:8086',
         changeOrigin: true
       },
       '/api/v1/auth': {
-        target: 'http://localhost:8085',
+        target: 'http://localhost:8086',
         changeOrigin: true
       },
       '/api/v1/flights': {

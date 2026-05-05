@@ -23,7 +23,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGlobalException(Exception ex, WebRequest request) {
-<<<<<<< HEAD
         log.error("Unexpected error occurred: {}", ex.getMessage(), ex);
         Map<String, Object> errorResponse = new HashMap<>();
         errorResponse.put("timestamp", LocalDateTime.now());
@@ -32,10 +31,6 @@ public class GlobalExceptionHandler {
         errorResponse.put("message", ex.getMessage() != null ? ex.getMessage() : "An unexpected error occurred");
         errorResponse.put("details", ex.getCause() != null ? ex.getCause().getMessage() : "");
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
-=======
-        log.error("Unexpected error: ", ex);
-        return buildErrorResponse("An unexpected error occurred", HttpStatus.INTERNAL_SERVER_ERROR);
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     private ResponseEntity<Map<String, Object>> buildErrorResponse(String message, HttpStatus status) {

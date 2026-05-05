@@ -52,11 +52,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleUnauthorized(
             UnauthorizedException exception,
             HttpServletRequest request) {
-<<<<<<< HEAD
-        return buildResponse(HttpStatus.FORBIDDEN, exception.getMessage(), request.getRequestURI());
-=======
         return buildResponse(HttpStatus.UNAUTHORIZED, exception.getMessage(), request.getRequestURI());
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

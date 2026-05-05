@@ -61,11 +61,7 @@ public class FlightService {
             ));
 
             for (var seatClass : flight.getSeatClasses()) {
-<<<<<<< HEAD
                 seatClass.setFlight(flight); // SET FLIGHT REFERENCE FOR FOREIGN KEY
-                
-=======
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
                 int rows = Objects.requireNonNullElse(seatClass.getRows(), 0);
                 int columns = Objects.requireNonNullElse(seatClass.getColumnsPerRow(), 0);
                 int seatsForClass = Math.max(rows, 0) * Math.max(columns, 0);
@@ -101,8 +97,6 @@ public class FlightService {
     @Transactional
     public Flight createFlight(Flight flight) {
         log.info("Creating new flight: {}", flight.getFlightNumber());
-
-<<<<<<< HEAD
         try {
             if (flight.getDepartureTime() == null) {
                 throw new BadRequestException("Departure date and time are required.");
@@ -133,28 +127,6 @@ public class FlightService {
             log.error("Unexpected error while creating flight: {}", e.getMessage(), e);
             throw e;
         }
-=======
-        if (flight.getDepartureTime() == null) {
-            throw new BadRequestException("Departure date and time are required.");
-        }
-
-        LocalDate departureDate = flight.getDepartureTime().atZone(ZoneId.systemDefault()).toLocalDate();
-        if (departureDate.isBefore(LocalDate.now(ZoneId.systemDefault()))) {
-            throw new BadRequestException("Departure date cannot be before today.");
-        }
-
-        if (flight.getArrivalTime() != null && !flight.getArrivalTime().isAfter(flight.getDepartureTime())) {
-            throw new BadRequestException("Arrival time must be later than departure time.");
-        }
-
-        applyPricingAndSeats(flight);
-
-        flight.setId(null);
-        flight.setCreatedAt(Instant.now());
-        Flight saved = flightRepository.save(flight);
-        log.info("Flight created successfully: {}", saved.getId());
-        return saved;
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     @Transactional

@@ -33,21 +33,16 @@ public class FlightController {
 
     @PostMapping
     public ResponseEntity<Flight> createFlight(@RequestBody Flight flight) {
-<<<<<<< HEAD
         try {
             log.info("Request to create flight: {}", flight.getFlightNumber());
-            log.debug("Flight details - sourceAirport: {}, destinationAirport: {}, departureTime: {}", 
-                flight.getSourceAirport(), flight.getDestinationAirport(), flight.getDepartureTime());
+            log.debug("Flight details - sourceAirport: {}, destinationAirport: {}, departureTime: {}",
+                    flight.getSourceAirport(), flight.getDestinationAirport(), flight.getDepartureTime());
             log.debug("Seat classes count: {}", flight.getSeatClasses() != null ? flight.getSeatClasses().size() : 0);
             return ResponseEntity.status(HttpStatus.CREATED).body(flightService.createFlight(flight));
         } catch (Exception e) {
             log.error("Error creating flight: {}", e.getMessage(), e);
             throw e;
         }
-=======
-        log.info("Request to create flight: {}", flight.getFlightNumber());
-        return ResponseEntity.status(HttpStatus.CREATED).body(flightService.createFlight(flight));
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     }
 
     @DeleteMapping("/{id}")

@@ -158,10 +158,6 @@ public class AuthEmailService {
         return false;
     }
 
-<<<<<<< HEAD
-    @SuppressWarnings("null")
-=======
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
     private boolean trySendSmtp(String recipient, String subject, String htmlContent) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
@@ -174,15 +170,8 @@ public class AuthEmailService {
             }
 
             helper.setFrom(senderEmail);
-<<<<<<< HEAD
-            String toEmail = recipient;
-            String emailSubject = subject;
-            helper.setTo(toEmail);
-            helper.setSubject(emailSubject);
-=======
             helper.setTo(recipient);
             helper.setSubject(subject);
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
             helper.setText(htmlContent == null ? "" : htmlContent, true);
             mailSender.send(message);
             return true;

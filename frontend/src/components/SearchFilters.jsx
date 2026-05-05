@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
-export default function SearchFilters({ hideSortBy = false }) {
+export default function SearchFilters({ hideSortBy = false, onFiltersChange }) {
   const [filters, setFilters] = useState({
     source: '',
     destination: '',
@@ -11,34 +11,39 @@ export default function SearchFilters({ hideSortBy = false }) {
     sortBy: 'price-low'
   })
 
+  useEffect(() => {
+    if (typeof onFiltersChange === 'function') {
+      onFiltersChange(filters)
+    }
+  }, [filters, onFiltersChange])
+
   const handleChange = (e) => {
     const { name, value } = e.target
-    setFilters(prev => ({
-      ...prev,
-      [name]: value
-    }))
-    // Auto-trigger search
-    console.log('Auto-search filters:', { ...filters, [name]: value })
-    // TODO: Implement actual search logic
+    const nextFilters = {
+      ...filters,
+      [name]: name === 'priceMin' || name === 'priceMax' ? Number(value) : value
+    }
+    setFilters(nextFilters)
   }
 
   const handleSearch = (e) => {
     e.preventDefault()
-    console.log('Search filters:', filters)
-    // TODO: Implement actual search logic
+    if (typeof onFiltersChange === 'function') {
+      onFiltersChange(filters)
+    }
   }
 
   const airports = [
-    'Mumbai (BOM)',
-    'Delhi (DEL)',
-    'Bangalore (BLR)',
-    'Goa (GOI)',
-    'Jaipur (JAI)',
-    'Chennai (MAA)',
-    'Dubai (DXB)',
-    'Singapore (SIN)',
-    'London (LHR)',
-    'New York (JFK)'
+    { code: 'BOM', label: 'Mumbai' },
+    { code: 'DEL', label: 'Delhi' },
+    { code: 'BLR', label: 'Bangalore' },
+    { code: 'GOI', label: 'Goa' },
+    { code: 'JAI', label: 'Jaipur' },
+    { code: 'MAA', label: 'Chennai' },
+    { code: 'DXB', label: 'Dubai' },
+    { code: 'SIN', label: 'Singapore' },
+    { code: 'LHR', label: 'London' },
+    { code: 'JFK', label: 'New York' }
   ]
 
   const timeOptions = [
@@ -78,8 +83,8 @@ export default function SearchFilters({ hideSortBy = false }) {
               >
                 <option value="">Select departure city</option>
                 {airports.map(airport => (
-                  <option key={airport} value={airport}>
-                    {airport}
+                  <option key={airport.code} value={airport.code}>
+                    {airport.label} ({airport.code})
                   </option>
                 ))}
               </select>
@@ -100,8 +105,8 @@ export default function SearchFilters({ hideSortBy = false }) {
               >
                 <option value="">Select arrival city</option>
                 {airports.map(airport => (
-                  <option key={airport} value={airport}>
-                    {airport}
+                  <option key={airport.code} value={airport.code}>
+                    {airport.label} ({airport.code})
                   </option>
                 ))}
               </select>

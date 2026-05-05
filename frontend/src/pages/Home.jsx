@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import HeroSection from '../components/HeroSection'
 import SearchFilters from '../components/SearchFilters'
@@ -10,8 +10,72 @@ export default function Home() {
   const location = useLocation()
   const [flights, setFlights] = useState([])
   const [loadingFlights, setLoadingFlights] = useState(true)
+  const [filters, setFilters] = useState({
+    source: '',
+    destination: '',
+    date: '',
+    priceMin: 2000,
+    priceMax: 50000,
+    timeOfDay: 'all',
+    sortBy: 'price-low'
+  })
   const [toast, setToast] = useState(null)
   const hasFetchedFlightsRef = useRef(false)
+
+  const timeMatches = (departureTime, timeOfDay) => {
+    if (!timeOfDay || timeOfDay === 'all') return true
+    const date = new Date(departureTime)
+    if (Number.isNaN(date.getTime())) return true
+    const hour = date.getHours()
+
+    if (timeOfDay === 'morning') return hour >= 6 && hour < 12
+    if (timeOfDay === 'afternoon') return hour >= 12 && hour < 18
+    if (timeOfDay === 'evening') return hour >= 18 && hour < 24
+    if (timeOfDay === 'night') return hour >= 0 && hour < 6
+    return true
+  }
+
+  const matchesDate = (departureTime, dateFilter) => {
+    if (!dateFilter) return true
+    const flightDate = new Date(departureTime)
+    if (Number.isNaN(flightDate.getTime())) return true
+    const selected = new Date(dateFilter)
+    return flightDate.getFullYear() === selected.getFullYear()
+      && flightDate.getMonth() === selected.getMonth()
+      && flightDate.getDate() === selected.getDate()
+  }
+
+  const filteredFlights = useMemo(() => {
+    const sourceFilter = filters.source.trim().toUpperCase()
+    const destinationFilter = filters.destination.trim().toUpperCase()
+    const priceMin = Number(filters.priceMin ?? 0)
+    const priceMax = Number(filters.priceMax ?? Number.MAX_SAFE_INTEGER)
+
+    const base = flights.filter((flight) => {
+      const source = String(flight.sourceAirport || '').toUpperCase()
+      const destination = String(flight.destinationAirport || '').toUpperCase()
+      const price = Number(flight.baseFare || 0)
+
+      return (!sourceFilter || source === sourceFilter)
+        && (!destinationFilter || destination === destinationFilter)
+        && (price >= priceMin && price <= priceMax)
+        && matchesDate(flight.departureTime, filters.date)
+        && timeMatches(flight.departureTime, filters.timeOfDay)
+    })
+
+    const sorted = [...base]
+    if (filters.sortBy === 'price-high') {
+      sorted.sort((a, b) => Number(b.baseFare || 0) - Number(a.baseFare || 0))
+    } else if (filters.sortBy === 'duration') {
+      sorted.sort((a, b) => new Date(a.departureTime).getTime() - new Date(b.departureTime).getTime())
+    } else if (filters.sortBy === 'rating') {
+      sorted.sort((a, b) => String(b.flightNumber || '').localeCompare(String(a.flightNumber || '')))
+    } else {
+      sorted.sort((a, b) => Number(a.baseFare || 0) - Number(b.baseFare || 0))
+    }
+
+    return sorted
+  }, [flights, filters])
 
   // Fetch flights from API
   useEffect(() => {
@@ -198,7 +262,7 @@ export default function Home() {
       <HeroSection />
 
       {/* Search & Filters Section */}
-      <SearchFilters hideSortBy />
+      <SearchFilters hideSortBy onFiltersChange={setFilters} />
 
       {/* Featured Flights Section */}
       <section className="featured-flights-section">
@@ -206,7 +270,7 @@ export default function Home() {
           <div className="section-header">
             <h2 className="section-title">Featured Flights</h2>
             <p className="section-subtitle">
-              {flights.length === 0 
+              {filteredFlights.length === 0 
                 ? 'No flights available yet. Check back soon!' 
                 : 'Handpicked premium routes for ultimate comfort'}
             </p>
@@ -225,28 +289,31 @@ export default function Home() {
           )}
 
           {/* Empty State */}
-          {!loadingFlights && flights.length === 0 && (
+          {!loadingFlights && filteredFlights.length === 0 && (
             <div className="flights-empty-state">
               <div className="empty-state-icon">
                 <i className="bi bi-airplane"></i>
               </div>
-              <h3>No Flights Added Yet</h3>
+              <h3>{flights.length === 0 ? 'No Flights Added Yet' : 'No Flights Match Your Filters'}</h3>
               <p>
-                Flights added through the admin panel will appear here. 
-                {/* Link to admin panel can be added later */}
+                {flights.length === 0
+                  ? 'Flights added through the admin panel will appear here.'
+                  : 'Try changing the departure city, arrival city, date, time, or price range.'}
               </p>
               <div style={{ marginTop: '1.5rem' }}>
                 <small style={{ color: '#6a7280' }}>
-                  💡 Tip: Add flights from the <strong>Admin Panel</strong> to display them here
+                  {flights.length === 0
+                    ? '💡 Tip: Add flights from the <strong>Admin Panel</strong> to display them here'
+                    : '💡 Tip: Clear the filters to see all featured flights again'}
                 </small>
               </div>
             </div>
           )}
 
           {/* Flights Grid */}
-          {!loadingFlights && flights.length > 0 && (
+          {!loadingFlights && filteredFlights.length > 0 && (
             <div className="flights-grid">
-              {flights.map(flight => (
+              {filteredFlights.map(flight => (
                 <div key={flight.id || flight._id} className="flight-grid-item">
                   <FlightCard flight={flight} />
                 </div>

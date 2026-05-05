@@ -4,7 +4,6 @@ server:
 spring:
   application:
     name: api-gateway
-<<<<<<< HEAD
   cloud:
     gateway:
       default-filters:
@@ -12,14 +11,11 @@ spring:
           args:
             key-resolver: "#{@userKeyResolver}"
       routes: []
-=======
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
-<<<<<<< HEAD
     registry-fetch-interval-seconds: 5
     healthcheck:
       enabled: true
@@ -27,25 +23,18 @@ eureka:
     lease-renewal-interval-in-seconds: 5
     lease-expiration-duration-in-seconds: 10
     instance-id: ${spring.application.name}:${random.value}
-=======
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
 
 management:
   endpoints:
     web:
       exposure:
-<<<<<<< HEAD
         include: health,info,routes
-=======
-        include: health,info
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299
   endpoint:
     health:
       show-details: always
 
 jwt:
   secret: ${JWT_SECRET:skylineairwayssecretkeyforjwttokens}
-<<<<<<< HEAD
   expiration: ${JWT_EXPIRATION:86400000}
 
 logging:
@@ -53,6 +42,3 @@ logging:
     org.springframework.cloud.gateway: DEBUG
     org.springframework.cloud.loadbalancer: DEBUG
     com.skylineairways: DEBUG
-=======
-  expiration: ${JWT_EXPIRATION:86400000}
->>>>>>> f2dd7311274886cd05f6fed3bee47ca3669e7299

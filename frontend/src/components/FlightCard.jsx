@@ -11,6 +11,7 @@ export default function FlightCard({ flight }) {
     baseFare,
     flightImage
   } = flight
+  const displayFlightNumber = (typeof flightNumber === 'string' ? flightNumber.trim() : flightNumber) || 'Skyline'
 
   const formatTime = (timeStr) => {
     if (!timeStr) return '--'
@@ -31,18 +32,24 @@ export default function FlightCard({ flight }) {
       <div className="flight-card-image">
         <img 
           src={flightImage || 'https://images.unsplash.com/photo-1606148291147-a3a89b5d27e6?w=600&h=400&fit=crop'} 
-          alt={`${flightNumber} flight`}
+          alt={`${displayFlightNumber} flight`}
           onError={(e) => {
             e.target.src = 'https://images.unsplash.com/photo-1606148291147-a3a89b5d27e6?w=600&h=400&fit=crop'
           }}
         />
         <div className="flight-badge">
-          <span className="badge-flight-number">{flightNumber}</span>
+          <span className="flight-badge-label">Flight No.</span>
+          <span className="badge-flight-number">{displayFlightNumber}</span>
         </div>
       </div>
 
       {/* Flight Details */}
       <div className="flight-card-body">
+        <div className="flight-number-row">
+          <span className="flight-number-label">Flight Number</span>
+          <span className="flight-number-value">{displayFlightNumber}</span>
+        </div>
+
         <div className="flight-route flight-route-preview">
           <div className="route-city route-city-preview">
             <span className="route-code">{sourceAirport}</span>
